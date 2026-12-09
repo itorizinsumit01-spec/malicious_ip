@@ -1,0 +1,22 @@
+name: Convert TXT to JSON
+on:
+  push:
+    paths: ["malicious_IP.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build JSON
+        run: |
+          jq -R -s '{iocs: (split("\n") | map(gsub("^\\s+|\\s+$";"")) | map(select(length > 0 and (startswith("#") | not))) | unique)}' malicious_IP.txt > malicious_ip.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add malicious_ip.json
+          git diff --staged --quiet || git commit -m "Update JSON from TXT"
+          git push
